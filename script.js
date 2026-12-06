@@ -5,28 +5,119 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
-// STORAGE
-  
-function readData(key) {
-  try {
-    return JSON.parse(localStorage.getItem(key) || "[]");
-  } catch (error) {
-    return [];
+
+// SUPABASE CONNECTION
+const SUPABASE_URL = "https://slpkftbzyxstyeveujga.supabase.co/rest/v1/";
+const SUPABASE_KEY = "sb_publishable_yzfdJmzPKNmWmObkev5J-g_TE4ffTWg";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+// DATA
+let customers = [];
+let debts = [];
+let payments = [];
+
+// LOGIN
+async function login() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    alert("Enter your email and password.");
+    return;
+  }
+
+  const { error } = await supabaseClient.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  await openSystem();
+}
+
+// CREATE ACCOUNT
+async function signup() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    alert("Enter your email and password.");
+    return;
+  }
+
+  if (password.length < 6) {
+    alert("Password must be at least 6 characters.");
+    return;
+  }
+
+  const { data, error } = await supabaseClient.auth.signUp({
+    email,
+    password
+  });
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  if (data.session) {
+    await openSystem();
+  } else {
+    document.getElementById("authMessage").textContent =
+      "Account created! Check your email to confirm your account before logging in.";
   }
 }
 
-let customers = readData("customers");
-let debts = readData("debts");
-let payments = readData("payments");
+// LOGOUT
+async function logout() {
+  const { error } = await supabaseClient.auth.signOut();
 
-function saveData() {
-  try {
-    localStorage.setItem("customers", JSON.stringify(customers));
-    localStorage.setItem("debts", JSON.stringify(debts));
-    localStorage.setItem("payments", JSON.stringify(payments));
-  } catch (error) {
-    console.log("Browser storage unavailable. Data is temporary.");
+  if (error) {
+    alert(error.message);
+    return;
   }
+
+  document.getElementById("systemPage").hidden = true;
+  document.getElementById("authPage").hidden = false;
+  alert("Logged out successfully.");
+}
+
+// OPEN SYSTEM
+async function openSystem() {
+  document.getElementById("authPage").hidden = true;
+  document.getElementById("systemPage").hidden = false;
+
+  await loadData();
+  showPage("dashboard");
+}
+
+// LOAD SHARED DATA
+async function loadData() {
+  const [customerResult, debtResult, paymentResult] =
+    await Promise.all([
+      supabaseClient.from("customers").select("*"),
+      supabaseClient.from("debts").select("*"),
+      supabaseClient.from("payments").select("*")
+    ]);
+
+  if (customerResult.error || debtResult.error || paymentResult.error) {
+    alert("Unable to load records. Please check your connection.");
+    return;
+  }
+
+  customers = customerResult.data || [];
+  debts = debtResult.data || [];
+  payments = paymentResult.data || [];
+
+  updateSystem();
 }
 
 // PAGE NAVIGATION
@@ -39,8 +130,21 @@ function showPage(page) {
   updateSystem();
 }
 
-// CUSTOMER MANAGEMENT
-function addCustomer() {
+// CUSTOMER BALANCE
+function getBalance(customerId) {
+  const totalDebt = debts
+    .filter(d => d.customer_id === customerId)
+    .reduce((sum, d) => sum + Number(d.amount), 0);
+
+  const totalPayment = payments
+    .filter(p => p.customer_id === customerId)
+    .reduce((sum, p) => sum + Number(p.amount), 0);
+
+  return totalDebt - totalPayment;
+}
+
+// ADD CUSTOMER
+async function addCustomer() {
   const name = document.getElementById("customerName").value.trim();
   const phone = document.getElementById("customerPhone").value.trim();
 
@@ -49,76 +153,78 @@ function addCustomer() {
     return;
   }
 
-  customers.push({
-    id: Date.now(),
-    name: name,
-    phone: phone
-  });
+  const { error } = await supabaseClient
+    .from("customers")
+    .insert([{ name, phone }]);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
 
   document.getElementById("customerName").value = "";
   document.getElementById("customerPhone").value = "";
 
-  saveData();
-  updateSystem();
-  alert("Customer successfully added!");
+  await loadData();
+  alert("Customer added successfully!");
 }
 
-// COMPUTE CUSTOMER BALANCE
-function getBalance(customerId) {
-  const totalDebt = debts
-    .filter(d => d.customerId === customerId)
-    .reduce((sum, d) => sum + d.amount, 0);
+// DELETE CUSTOMER
+async function deleteCustomer(id) {
+  if (!confirm("Delete this customer?")) return;
 
-  const totalPayment = payments
-    .filter(p => p.customerId === customerId)
-    .reduce((sum, p) => sum + p.amount, 0);
+  const { error } = await supabaseClient
+    .from("customers")
+    .delete()
+    .eq("id", id);
 
-  return totalDebt - totalPayment;
-}
-
-// ADD DEBT
-function addDebt() {
-  const customerId = Number(
-    document.getElementById("debtCustomer").value
-  );
-
-  const amount = Number(
-    document.getElementById("debtAmount").value
-  );
-
-  if (!customerId || !amount || amount <= 0) {
-    alert("Please select a customer and enter a valid amount.");
+  if (error) {
+    alert("Cannot delete this customer. Delete their transactions first.");
     return;
   }
 
-  debts.push({
-    id: Date.now(),
-    customerId: customerId,
-    amount: amount,
-    date: new Date().toLocaleDateString()
-  });
+  await loadData();
+  alert("Customer deleted.");
+}
+
+// ADD DEBT
+async function addDebt() {
+  const customerId = document.getElementById("debtCustomer").value;
+  const amount = Number(document.getElementById("debtAmount").value);
+
+  if (!customerId || !Number.isFinite(amount) || amount <= 0) {
+    alert("Select a customer and enter a valid amount.");
+    return;
+  }
+
+  const { error } = await supabaseClient
+    .from("debts")
+    .insert([{ customer_id: customerId, amount }]);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
 
   document.getElementById("debtAmount").value = "";
-
-  saveData();
-  updateSystem();
-  alert("Debt successfully recorded!");
+  await loadData();
+  alert("Debt recorded successfully!");
 }
 
 // ADD PAYMENT
-function addPayment() {
-  const customerId = Number(
-    document.getElementById("paymentCustomer").value
-  );
+async function addPayment() {
+  const customerId = document.getElementById("paymentCustomer").value;
+  const amount = Number(document.getElementById("paymentAmount").value);
 
-  const amount = Number(
-    document.getElementById("paymentAmount").value
-  );
+  if (!customerId || !Number.isFinite(amount) || amount <= 0) {
+    alert("Select a customer and enter a valid amount.");
+    return;
+  }
 
   const balance = getBalance(customerId);
 
-  if (!customerId || !amount || amount <= 0) {
-    alert("Please enter a valid payment.");
+  if (balance <= 0) {
+    alert("This customer has no unpaid balance.");
     return;
   }
 
@@ -127,37 +233,29 @@ function addPayment() {
     return;
   }
 
-  if (balance <= 0) {
-    alert("This customer has no unpaid balance.");
+  const { error } = await supabaseClient
+    .from("payments")
+    .insert([{ customer_id: customerId, amount }]);
+
+  if (error) {
+    alert(error.message);
     return;
   }
 
-  payments.push({
-    id: Date.now(),
-    customerId: customerId,
-    amount: amount,
-    date: new Date().toLocaleDateString()
-  });
-
   document.getElementById("paymentAmount").value = "";
-
-  saveData();
-  updateSystem();
-  alert("Payment successfully recorded!");
+  await loadData();
+  alert("Payment recorded successfully!");
 }
 
-// UPDATE CUSTOMER DROPDOWNS
+// UPDATE DROPDOWNS
 function updateDropdowns() {
-  const debtSelect = document.getElementById("debtCustomer");
-  const paymentSelect = document.getElementById("paymentCustomer");
-
   const options = '<option value="">Select Customer</option>' +
     customers.map(c =>
       `<option value="${c.id}">${escapeHTML(c.name)}</option>`
     ).join("");
 
-  debtSelect.innerHTML = options;
-  paymentSelect.innerHTML = options;
+  document.getElementById("debtCustomer").innerHTML = options;
+  document.getElementById("paymentCustomer").innerHTML = options;
 }
 
 // DISPLAY CUSTOMERS
@@ -169,66 +267,94 @@ function displayCustomers() {
       <strong>${escapeHTML(c.name)}</strong>
       <br>Contact: ${escapeHTML(c.phone || "Not provided")}
       <br>Balance: ₱${getBalance(c.id).toFixed(2)}
+      <br>
+      <button onclick="deleteCustomer('${c.id}')">Delete Customer</button>
     </li>
   `).join("") || "<li>No customers yet.</li>";
 }
 
-// DISPLAY TRANSACTION HISTORY
+// DELETE TRANSACTION
+async function deleteTransaction(type, id) {
+  if (!confirm("Are you sure you want to delete this transaction?")) {
+    return;
+  }
+
+  const table = type === "Debt" ? "debts" : "payments";
+
+  const { error } = await supabaseClient
+    .from(table)
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  await loadData();
+  alert(type + " deleted successfully.");
+}
+
+// DISPLAY HISTORY
 function displayHistory() {
   const history = document.getElementById("historyList");
 
   const records = [
     ...debts.map(d => ({
-      name: "Debt",
-      customerId: d.customerId,
-      amount: d.amount,
-      date: d.date
+      id: d.id,
+      type: "Debt",
+      customerId: d.customer_id,
+      amount: Number(d.amount),
+      date: d.created_at
     })),
     ...payments.map(p => ({
-      name: "Payment",
-      customerId: p.customerId,
-      amount: p.amount,
-      date: p.date
+      id: p.id,
+      type: "Payment",
+      customerId: p.customer_id,
+      amount: Number(p.amount),
+      date: p.created_at
     }))
   ];
 
-  records.sort((a, b) => {
-    return new Date(b.date) - new Date(a.date);
-  });
+  records.sort((a, b) =>
+    new Date(b.date) - new Date(a.date)
+  );
 
   history.innerHTML = records.map(r => {
     const customer = customers.find(c => c.id === r.customerId);
 
     return `
-      <p>
-        <strong>${r.name}</strong> -
+      <div>
+        <strong>${r.type}</strong> -
         ${escapeHTML(customer ? customer.name : "Unknown")}
         <br>₱${r.amount.toFixed(2)}
-        <br><small>${r.date}</small>
-      </p>
+        <br><small>${new Date(r.date).toLocaleString()}</small>
+        <br>
+        <button onclick="deleteTransaction('${r.type}', '${r.id}')">
+          Delete ${r.type}
+        </button>
+      </div>
       <hr>
     `;
   }).join("") || "<p>No transactions yet.</p>";
 }
 
-// UPDATE DASHBOARD
+// DASHBOARD
 function updateDashboard() {
-  const totalDebt = debts.reduce((sum, d) => sum + d.amount, 0);
-  const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
-
-  const totalUnpaid = totalDebt - totalPaid;
+  const totalDebt = debts.reduce((sum, d) => sum + Number(d.amount), 0);
+  const totalPaid = payments.reduce((sum, p) => sum + Number(p.amount), 0);
 
   document.getElementById("totalCustomers").textContent =
     customers.length;
 
   document.getElementById("totalDebt").textContent =
-    "₱" + totalUnpaid.toFixed(2);
+    "₱" + (totalDebt - totalPaid).toFixed(2);
 
   document.getElementById("totalPaid").textContent =
     "₱" + totalPaid.toFixed(2);
 }
 
-// PREVENT HTML INJECTION IN CUSTOMER NAMES
+// PREVENT HTML INJECTION
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({
     "&": "&amp;",
@@ -239,7 +365,7 @@ function escapeHTML(value) {
   })[char]);
 }
 
-// UPDATE EVERYTHING
+// UPDATE SYSTEM
 function updateSystem() {
   updateDashboard();
   updateDropdowns();
@@ -247,13 +373,32 @@ function updateSystem() {
   displayHistory();
 }
 
-// INITIALIZE SYSTEM
-updateSystem();
-showPage("dashboard");
+// CHECK EXISTING LOGIN
+async function initializeSystem() {
+  const { data, error } = await supabaseClient.auth.getSession();
 
+  if (error) {
+    alert(error.message);
+    return;
+  }
 
-// MAKE FUNCTIONS ACCESSIBLE TO HTML BUTTONS
+  if (data.session) {
+    await openSystem();
+  } else {
+    document.getElementById("authPage").hidden = false;
+    document.getElementById("systemPage").hidden = true;
+  }
+}
+
+// MAKE FUNCTIONS ACCESSIBLE TO HTML
+window.login = login;
+window.signup = signup;
+window.logout = logout;
 window.showPage = showPage;
 window.addCustomer = addCustomer;
 window.addDebt = addDebt;
 window.addPayment = addPayment;
+window.deleteCustomer = deleteCustomer;
+window.deleteTransaction = deleteTransaction;
+
+initializeSystem();

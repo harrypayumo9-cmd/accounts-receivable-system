@@ -5,50 +5,53 @@
 
 body {
   margin: 0;
-  padding: 20px;
+  padding: 16px;
   font-family: Arial, sans-serif;
-  background: #f1f5f9;
-  color: #1e293b;
+  background: #f5f6fa;
+  color: #263238;
 }
 
 .app {
-  max-width: 1000px;
+  max-width: 1100px;
   margin: auto;
 }
 
 header {
-  background: #172554;
-  color: white;
-  padding: 25px;
+  background: #ffffff;
+  padding: 20px;
   border-radius: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 15px;
+  border: 1px solid #e5e7eb;
 }
 
 header h1 {
-  margin: 0 0 8px;
-  font-size: 28px;
+  margin: 0 0 6px;
+  font-size: 25px;
+  color: #1e3a5f;
 }
 
 header p {
   margin: 0;
-  color: #cbd5e1;
+  color: #64748b;
 }
 
 nav {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
-  margin-bottom: 25px;
+  margin-bottom: 15px;
 }
 
 button {
   background: #2563eb;
   color: white;
   border: none;
-  border-radius: 8px;
-  padding: 12px 18px;
-  font-size: 15px;
+  border-radius: 10px;
+  padding: 16px 10px;
+  font-size: 16px;
+  font-weight: bold;
   cursor: pointer;
+  min-height: 52px;
 }
 
 button:active {
@@ -59,50 +62,52 @@ main {
   background: white;
   padding: 22px;
   border-radius: 12px;
-  min-height: 300px;
+  min-height: 350px;
+  border: 1px solid #e5e7eb;
 }
 
 h2 {
-  color: #172554;
+  color: #1e3a5f;
+  margin-top: 0;
 }
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 15px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
 }
 
 .card {
-  background: #eff6ff;
-  padding: 20px;
+  background: #f1f5f9;
+  padding: 18px;
   border-radius: 10px;
-  border-left: 5px solid #2563eb;
+  border: 1px solid #e2e8f0;
 }
 
 .card h3 {
-  font-size: 15px;
-  color: #475569;
+  font-size: 14px;
+  color: #64748b;
 }
 
 .card p {
   font-size: 25px;
   font-weight: bold;
-  color: #1d4ed8;
+  color: #2563eb;
 }
 
 input, select {
   display: block;
   width: 100%;
-  max-width: 400px;
-  padding: 13px;
-  margin: 12px 0;
+  max-width: 500px;
+  padding: 15px;
+  margin: 14px 0;
   border: 1px solid #cbd5e1;
-  border-radius: 7px;
+  border-radius: 9px;
   font-size: 16px;
 }
 
 li {
-  padding: 10px;
+  padding: 12px;
   border-bottom: 1px solid #e2e8f0;
 }
 
@@ -115,12 +120,12 @@ li {
     padding: 10px;
   }
 
-  header h1 {
-    font-size: 22px;
+  nav {
+    grid-template-columns: repeat(2, 1fr);
   }
 
-  nav button {
-    flex: 1 1 40%;
+  .cards {
+    grid-template-columns: 1fr;
   }
 
   main {

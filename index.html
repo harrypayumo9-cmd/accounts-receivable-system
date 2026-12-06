@@ -6,74 +6,83 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AR Management System</title>
   <link rel="stylesheet" href="style.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="script.js" defer></script>
 </head>
-
 <body>
   <div class="app">
-
     <header>
       <h1>AR Management System</h1>
       <p>Sari-Sari Store Account Management</p>
     </header>
 
-    <nav>
-      <button onclick="showPage('dashboard')">🏠 Dashboard</button>
-      <button onclick="showPage('customers')">👥 Customers</button>
-      <button onclick="showPage('debts')">📝 Add Debt</button>
-      <button onclick="showPage('payments')">💵 Add Payment</button>
-      <button onclick="showPage('history')">📋 History</button>
-    </nav>
+    <section id="authPage">
+      <h2>Account Login</h2>
+      <input id="email" type="email" placeholder="Email address">
+      <input id="password" type="password" placeholder="Password">
+      <button onclick="login()">Login</button>
+      <button onclick="signup()">Create Account</button>
+      <p id="authMessage"></p>
+    </section>
 
-    <main>
+    <section id="systemPage" hidden>
+      <button onclick="logout()">Logout</button>
 
-      <section id="dashboard" class="page">
-        <h2>🏠 Dashboard</h2>
-        <div class="cards">
-          <div class="card">
-            <h3>Total Customers</h3>
-            <p id="totalCustomers">0</p>
+      <nav>
+        <button onclick="showPage('dashboard')">🏠 Dashboard</button>
+        <button onclick="showPage('customers')">👥 Customers</button>
+        <button onclick="showPage('debts')">📝 Add Debt</button>
+        <button onclick="showPage('payments')">💵 Add Payment</button>
+        <button onclick="showPage('history')">📋 History</button>
+      </nav>
+
+      <main>
+        <section id="dashboard" class="page">
+          <h2>🏠 Dashboard</h2>
+          <div class="cards">
+            <div class="card">
+              <h3>Total Customers</h3>
+              <p id="totalCustomers">0</p>
+            </div>
+            <div class="card">
+              <h3>Total Unpaid</h3>
+              <p id="totalDebt">₱0.00</p>
+            </div>
+            <div class="card">
+              <h3>Total Collected</h3>
+              <p id="totalPaid">₱0.00</p>
+            </div>
           </div>
-          <div class="card">
-            <h3>Total Unpaid</h3>
-            <p id="totalDebt">₱0.00</p>
-          </div>
-          <div class="card">
-            <h3>Total Collected</h3>
-            <p id="totalPaid">₱0.00</p>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="customers" class="page" hidden>
-        <h2>👥 Customer Management</h2>
-        <input id="customerName" placeholder="Customer name">
-        <input id="customerPhone" placeholder="Contact number">
-        <button onclick="addCustomer()">Add Customer</button>
-        <ul id="customerList"></ul>
-      </section>
+        <section id="customers" class="page" hidden>
+          <h2>👥 Customer Management</h2>
+          <input id="customerName" placeholder="Customer name">
+          <input id="customerPhone" placeholder="Contact number">
+          <button onclick="addCustomer()">Add Customer</button>
+          <ul id="customerList"></ul>
+        </section>
 
-      <section id="debts" class="page" hidden>
-        <h2>📝 Record Customer Debt</h2>
-        <select id="debtCustomer"></select>
-        <input id="debtAmount" type="number" placeholder="Debt amount">
-        <button onclick="addDebt()">Save Debt</button>
-      </section>
+        <section id="debts" class="page" hidden>
+          <h2>📝 Record Customer Debt</h2>
+          <select id="debtCustomer"></select>
+          <input id="debtAmount" type="number" placeholder="Debt amount">
+          <button onclick="addDebt()">Save Debt</button>
+        </section>
 
-      <section id="payments" class="page" hidden>
-        <h2>💵 Record Payment</h2>
-        <select id="paymentCustomer"></select>
-        <input id="paymentAmount" type="number" placeholder="Payment amount">
-        <button onclick="addPayment()">Save Payment</button>
-      </section>
+        <section id="payments" class="page" hidden>
+          <h2>💵 Record Payment</h2>
+          <select id="paymentCustomer"></select>
+          <input id="paymentAmount" type="number" placeholder="Payment amount">
+          <button onclick="addPayment()">Save Payment</button>
+        </section>
 
-      <section id="history" class="page" hidden>
-        <h2>📋 Transaction History</h2>
-        <div id="historyList"></div>
-      </section>
-
-    </main>
+        <section id="history" class="page" hidden>
+          <h2>📋 Transaction History</h2>
+          <div id="historyList"></div>
+        </section>
+      </main>
+    </section>
   </div>
 </body>
 </html>

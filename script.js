@@ -1,4 +1,5 @@
 
+// SUPABASE CONNECTION
 const SUPABASE_URL = "https://slpkftbzyxstyeveujga.supabase.co";
 const SUPABASE_KEY = "sb_publishable_yzfdJmzPKNmWmObkev5J-g_TE4ffTWg";
 

@@ -1,10 +1,3 @@
-const SUPABASE_URL = "https://slpkftbzyxstyeveujga.supabase.co/rest/v1/";
-const SUPABASE_KEY = "sb_publishable_yzfdJmzPKNmWmObkev5J-g_TE4ffTWg";
-
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
 
 // SUPABASE CONNECTION
 const SUPABASE_URL = "https://slpkftbzyxstyeveujga.supabase.co/rest/v1/";
